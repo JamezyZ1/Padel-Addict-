@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Padel League Pro</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Smooth mobile interactions and custom scrollbar */
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #000000;
+      color: #ffffff;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+    .glass-nav {
+      background: #000000;
+    }
+    .safe-pb {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-black text-white selection:bg-sky-300 selection:text-black">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 glass-nav border-b border-sky-300/30 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-white to-sky-300 flex items-center justify-center">
+          <!-- Inline SVG Padel Racket Icon -->
+          <svg class="w-5 h-5 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="9.5" rx="6.5" ry="7.5" />
+            <path d="M12 17v4.5" />
+            <path d="M9.5 21.5h5" />
+            <circle cx="10" cy="7.5" r="0.6" fill="currentColor" />
+            <circle cx="14" cy="7.5" r="0.6" fill="currentColor" />
+            <circle cx="12" cy="10" r="0.6" fill="currentColor" />
+            <circle cx="10" cy="12" r="0.6" fill="currentColor" />
+            <circle cx="14" cy="12" r="0.6" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight leading-none text-white">Padel League</h1>
+          <p class="text-[11px] font-medium text-sky-200/80 mt-0.5">4-Player Competitive Tracker</p>
+        </div>
+      </div>
+
+      <!-- Sync Status Indicator -->
+      <div id="syncBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black border border-sky-300/40 text-[11px] font-semibold text-white">
+        <span id="syncDot" class="w-2 h-2 rounded-full bg-sky-300 animate-pulse"></span>
+        <span id="syncText">Connecting</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-28">
+    <!-- Loading State -->
+    <div id="loadingOverlay" class="flex flex-col items-center justify-center py-20 text-center">
+      <div class="w-10 h-10 border-4 border-white/20 border-t-sky-300 rounded-full animate-spin mb-3"></div>
+      <p class="text-sm font-medium text-sky-200">Syncing league data...</p>
+    </div>
+
+    <!-- VIEWS -->
+    <div id="view-dashboard" class="hidden space-y-5 animate-fade-in"></div>
+    <div id="view-match" class="hidden space-y-5 animate-fade-in"></div>
+    <div id="view-history" class="hidden space-y-4 animate-fade-in"></div>
+    <div id="view-players" class="hidden space-y-5 animate-fade-in"></div>
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass-nav border-t border-sky-300/30 safe-pb">
+    <div class="max-w-lg mx-auto grid grid-cols-4 px-2 pt-2">
+      <button data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-sky-300">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-[11px] font-bold">Standings</span>
+      </button>
+
+      <button data-tab="match" class="nav-btn relative flex flex-col items-center justify-center py-1.5 rounded-xl transition text-white/60 hover:text-white">
+        <span id="pausedNavDot" class="hidden absolute top-1 right-5 w-2.5 h-2.5 rounded-full bg-sky-300 ring-2 ring-black"></span>
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[11px] font-bold">New Match</span>
+      </button>
+
+      <button data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-white/60 hover:text-white">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-[11px] font-bold">History</span>
+      </button>
+
+      <button data-tab="players" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition text-white/60 hover:text-white">
+        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[11px] font-bold">Players</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-black border border-sky-300/70 text-white text-sm font-semibold flex items-center gap-2 whitespace-nowrap">
+    <span id="toastIcon">✓</span>
+    <span id="toastMsg">Saved!</span>
+  </div>
+
+  <!-- CUSTOM CONFIRMATION MODAL (No alert/confirm!) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/90 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-black border border-sky-300/50 rounded-3xl p-5">
+      <h3 id="confirmTitle" class="text-lg font-extrabold text-white mb-1.5">Confirm Action</h3>
+      <p id="confirmDesc" class="text-sm text-sky-100/75 mb-5">Are you sure?</p>
+      <div class="flex gap-3">
+        <button id="confirmCancelBtn" class="flex-1 py-3 rounded-2xl bg-black border border-white/25 text-white font-bold text-sm hover:bg-white/10 transition">Cancel</button>
+        <button id="confirmOkBtn" class="flex-1 py-3 rounded-2xl bg-sky-300 text-black font-bold text-sm hover:bg-sky-200 transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARED PIN LOCK SCREEN -->
+  <div id="pinLockOverlay" class="fixed inset-0 z-50 hidden bg-black flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-xs bg-black border border-sky-300/40 rounded-3xl p-6 text-center space-y-5">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-white to-sky-300 flex items-center justify-center">
+        <svg class="w-6 h-6 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-black text-white">Padel League</h2>
+        <p class="text-xs text-sky-200/75 mt-1">Enter the 4-digit group PIN to unlock</p>
+      </div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+        class="w-full h-14 rounded-2xl bg-black border border-sky-300/50 text-center text-2xl font-black tracking-[0.5em] text-white focus:outline-none focus:border-sky-300" />
+      <p id="pinError" class="hidden text-xs font-bold text-rose-400">Incorrect PIN. Try again.</p>
+      <button id="pinUnlockBtn" class="w-full py-3.5 rounded-2xl bg-sky-300 text-black font-extrabold text-sm hover:bg-sky-200 transition active:scale-95">
+        Unlock App
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN APP SCRIPT (Firebase Firestore Real-Time Sync + App Logic) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, setDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. SHARED SERVER CONFIG (Paste your Firebase Web Config to enable live sync)
+    // =========================================================================
+    const APP_PIN = "2468"; // <-- Change this 4-digit PIN to whatever you want
+    const LS_PIN_KEY = "padel_league_pro_unlocked_pin_v1";
+
+    const SERVER_CONFIG = {
+      apiKey: "AIzaSyCLjDd23f4rWmKECZ2mXFm4JDvzvQdVRLI",
+      authDomain: "padel-addict-29e55.firebaseapp.com",
+      projectId: "padel-addict-29e55",
+      storageBucket: "padel-addict-29e55.firebasestorage.app",
+      messagingSenderId: "427249293541",
+      appId: "1:427249293541:web:81f40ea93ada96c8919c0c",
+      leagueRoomId: "padel-league-pro-default"
+    };
+
+    function getActiveServerConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        try {
+          const envCfg = JSON.parse(__firebase_config);
+          return {
+            ...envCfg,
+            leagueRoomId: typeof __app_id !== 'undefined' && __app_id ? __app_id : SERVER_CONFIG.leagueRoomId
+          };
+        } catch (e) {
+          console.warn('Invalid __firebase_config:', e);
+        }
+      }
+      if (
+        SERVER_CONFIG.apiKey &&
+        SERVER_CONFIG.projectId &&
+        !SERVER_CONFIG.apiKey.startsWith('YOUR_') &&
+        !SERVER_CONFIG.projectId.startsWith('YOUR_')
+      ) {
+        return SERVER_CONFIG;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // 1. STATE & CONSTANTS
+    // =========================================================================
+    const PLAYER_COLOR_PALETTE = [
+      { label: 'Light Blue', hex: '#7dd3fc' },
+      { label: 'White', hex: '#ffffff' },
+      { label: 'Cyan', hex: '#22d3ee' },
+      { label: 'Indigo', hex: '#818cf8' },
+      { label: 'Violet', hex: '#a78bfa' },
+      { label: 'Rose', hex: '#fb7185' },
+      { label: 'Amber', hex: '#fbbf24' },
+      { label: 'Emerald', hex: '#34d399' }
+    ];
+
+    const DEFAULT_PLAYERS = [
+      { id: 'p1', name: 'Player 1', color: '#ffffff' },
+      { id: 'p2', name: 'Player 2', color: '#7dd3fc' },
+      { id: 'p3', name: 'Player 3', color: '#a78bfa' },
+      { id: 'p4', name: 'Player 4', color: '#34d399' }
+    ];
+
+    // 3 possible rotating doubles pairings for 4 players
+    const DOUBLES_ROTATIONS = [
+      { teamA: ['p1', 'p2'], teamB: ['p3', 'p4'] },
+      { teamA: ['p1', 'p3'], teamB: ['p2', 'p4'] },
+      { teamA: ['p1', 'p4'], teamB: ['p2', 'p3'] }
+    ];
+
+    let appState = {
+      players: [...DEFAULT_PLAYERS],
+      matches: [],
+      activeTab: 'dashboard',
+      selectedPeriod: 'current', // 'all' or 'YYYY-Www'
+      historyFilter: 'completed', // 'completed' | 'paused'
+      historyWeek: 'current', // 'YYYY-Www' or 'current'
+      rotationIndex: 0,
+      editingMatchId: null,
+      matchForm: null,
+      user: null,
+      db: null,
+      useLocalFallback: false,
+      appId: typeof __app_id !== 'undefined' ? __app_id : 'padel-league-pro-default'
+    };
+
+    const LS_PLAYERS_KEY = 'padel_league_pro_players_v1';
+    const LS_MATCHES_KEY = 'padel_league_pro_matches_v1';
+
+    function normalizePlayers(list) {
+      if (!Array.isArray(list) || list.length === 0) return DEFAULT_PLAYERS.map(p => ({ ...p }));
+      return DEFAULT_PLAYERS.map((def, idx) => {
+        const existing = list.find(item => item && item.id === def.id) || list[idx];
+        return {
+          id: def.id,
+          name: (existing && typeof existing.name === 'string' && existing.name.trim()) ? existing.name.trim() : def.name,
+          color: (existing && typeof existing.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(existing.color)) ? existing.color : def.color
+        };
+      });
+    }
+
+    function loadLocalFallbackData() {
+      try {
+        const savedPlayers = JSON.parse(localStorage.getItem(LS_PLAYERS_KEY) || 'null');
+        appState.players = normalizePlayers(savedPlayers);
+      } catch (e) {
+        appState.players = DEFAULT_PLAYERS.map(p => ({ ...p }));
+      }
+      try {
+        const savedMatches = JSON.parse(localStorage.getItem(LS_MATCHES_KEY) || '[]');
+        appState.matches = Array.isArray(savedMatches)
+          ? savedMatches.sort((a, b) => new Date(b.date) - new Date(a.date))
+          : [];
+      } catch (e) {
+        appState.matches = [];
+      }
+    }
+
+    function saveLocalPlayers() {
+      try { localStorage.setItem(LS_PLAYERS_KEY, JSON.stringify(appState.players)); } catch (e) { console.error(e); }
+    }
+
+    function saveLocalMatches() {
+      try { localStorage.setItem(LS_MATCHES_KEY, JSON.stringify(appState.matches)); } catch (e) { console.error(e); }
+    }
+
+    // =========================================================================
+    // 2. DATE & WEEK HELPERS (ISO Weeks: Monday - Sunday, Local Timezone)
+    // =========================================================================
+    function getISOWeekKey(dateInput) {
+      const d = new Date(dateInput);
+      if (isNaN(d.getTime())) return getISOWeekKey(new Date());
+      // Use local calendar year/month/date to avoid UTC off-by-one week shifts
+      const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+      const dayNum = date.getUTCDay() || 7;
+      date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+      const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+      const weekNo = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+      return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+    }
+
+    function getWeekLabel(weekKey) {
+      if (weekKey === 'all') return 'All-Time';
+      const current = getISOWeekKey(new Date());
+      if (weekKey === current) return `This Week (${weekKey.split('-')[1]})`;
+      const [y, w] = weekKey.split('-W');
+      const simple = new Date(Date.UTC(Number(y), 0, 1 + (Number(w) - 1) * 7));
+      const dow = simple.getUTCDay();
+      const mon = new Date(simple);
+      if (dow <= 4) mon.setUTCDate(simple.getUTCDate() - simple.getUTCDay() + 1);
+      else mon.setUTCDate(simple.getUTCDate() + 8 - simple.getUTCDay());
+      const sun = new Date(mon);
+      sun.setUTCDate(mon.getUTCDate() + 6);
+      const fmt = (dt) => dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      return `Week ${Number(w)} (${fmt(mon)}–${fmt(sun)})`;
+    }
+
+    function toLocalDatetimeInputValue(isoString) {
+      const d = isoString ? new Date(isoString) : new Date();
+      if (isNaN(d.getTime())) return toLocalDatetimeInputValue(new Date().toISOString());
+      const off = d.getTimezoneOffset();
+      const local = new Date(d.getTime() - off * 60000);
+      return local.toISOString().slice(0, 16);
+    }
+
+    function formatDisplayDate(isoString) {
+      const d = new Date(isoString);
+      if (isNaN(d.getTime())) return 'Unknown Date';
+      return d.toLocaleDateString('en-US', {
+        weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS (Sync Badge, Toast, Confirm Modal, Escaping)
+    // =========================================================================
+    function setSyncStatus(state, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('syncText');
+      if (!dot || !text) return;
+      text.textContent = label;
+      dot.className = 'w-2 h-2 rounded-full';
+      if (state === 'live') {
+        dot.classList.add('bg-sky-300');
+      } else if (state === 'syncing') {
+        dot.classList.add('bg-sky-300', 'animate-pulse');
+      } else {
+        dot.classList.add('bg-white/60');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, icon = '✓') {
+      const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastMsg = document.getElementById('toastMsg');
+      if (!toast || !toastIcon || !toastMsg) return;
+      toastIcon.textContent = icon;
+      toastMsg.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    }
+
+    function showConfirm(title, desc) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        const titleEl = document.getElementById('confirmTitle');
+        const descEl = document.getElementById('confirmDesc');
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+        if (!modal) return resolve(false);
+
+        titleEl.textContent = title;
+        descEl.textContent = desc;
+        modal.classList.remove('hidden');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(result);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // =========================================================================
+    // 4. PLAYER & MATCH FORM HELPERS
+    // =========================================================================
+    function getPlayerName(id) {
+      const found = appState.players.find(p => p.id === id);
+      return found ? found.name : id;
+    }
+
+    function getPlayerColor(id) {
+      const found = appState.players.find(p => p.id === id);
+      return found?.color || '#7dd3fc';
+    }
+
+    function createEmptyMatchForm() {
+      const rot = DOUBLES_ROTATIONS[appState.rotationIndex % DOUBLES_ROTATIONS.length];
+      return {
+        format: 'doubles',
+        bestOf: 3,
+        teamA: [...rot.teamA],
+        teamB: [...rot.teamB],
+        sets: [
+          { a: '', b: '', tbA: '', tbB: '' },
+          { a: '', b: '', tbA: '', tbB: '' },
+          { a: '', b: '', tbA: '', tbB: '' }
+        ],
+        date: toLocalDatetimeInputValue(new Date().toISOString())
+      };
+    }
+
+    // =========================================================================
+    // 5. STATS & MATCH EVALUATION ENGINE
+    // =========================================================================
+    function evaluateMatch(match) {
+      let setsA = 0;
+      let setsB = 0;
+      let gamesA = 0;
+      let gamesB = 0;
+      let bagelsA = 0;
+      let bagelsB = 0;
+      let maxMarginA = 0;
+      let maxMarginB = 0;
+
+      const sets = Array.isArray(match.sets) ? match.sets : [];
+      sets.forEach(s => {
+        if (s.a === '' || s.b === '' || s.a == null || s.b == null) return;
+        const a = Number(s.a);
+        const b = Number(s.b);
+        if (isNaN(a) || isNaN(b) || a < 0 || b < 0) return;
+        gamesA += a;
+        gamesB += b;
+        if (a > b) {
+          setsA++;
+          if (b === 0) bagelsA++;
+          if (a - b > maxMarginA) maxMarginA = a - b;
+        } else if (b > a) {
+          setsB++;
+          if (a === 0) bagelsB++;
+          if (b - a > maxMarginB) maxMarginB = b - a;
+        } else if (a === 6 && b === 6) {
+          const tbA = s.tbA !== '' && s.tbA != null ? Number(s.tbA) : NaN;
+          const tbB = s.tbB !== '' && s.tbB != null ? Number(s.tbB) : NaN;
+          if (!isNaN(tbA) && !isNaN(tbB)) {
+            if (tbA > tbB) setsA++;
+            else if (tbB > tbA) setsB++;
+          }
+        }
+      });
+
+      let winner = null;
+      if (match.status === 'completed') {
+        if (setsA > setsB) winner = 'A';
+        else if (setsB > setsA) winner = 'B';
+        else if (gamesA > gamesB) winner = 'A';
+        else if (gamesB > gamesA) winner = 'B';
+      }
+
+      return { setsA, setsB, gamesA, gamesB, bagelsA, bagelsB, maxMarginA, maxMarginB, winner };
+    }
+
+    function computeStats(matches) {
+      const completed = (matches || []).filter(m => m.status === 'completed');
+      const byPlayer = {};
+      appState.players.forEach(p => {
+        byPlayer[p.id] = {
+          id: p.id,
+          name: p.name,
+          color: p.color || '#7dd3fc',
+          matchesPlayed: 0,
+          matchesWon: 0,
+          gamesWon: 0,
+          gamesLost: 0,
+          diff: 0,
+          winPct: 0,
+          bagelsGiven: 0,
+          biggestMargin: 0
+        };
+      });
+
+      const pairsMap = {};
+
+      completed.forEach(m => {
+        const ev = evaluateMatch(m);
+        const teamA = Array.isArray(m.teamA) ? m.teamA : [];
+        const teamB = Array.isArray(m.teamB) ? m.teamB : [];
+
+        teamA.forEach(pid => {
+          const st = byPlayer[pid];
+          if (!st) return;
+          st.matchesPlayed++;
+          if (ev.winner === 'A') st.matchesWon++;
+          st.gamesWon += ev.gamesA;
+          st.gamesLost += ev.gamesB;
+          st.bagelsGiven += ev.bagelsA;
+          if (ev.maxMarginA > st.biggestMargin) st.biggestMargin = ev.maxMarginA;
+        });
+
+        teamB.forEach(pid => {
+          const st = byPlayer[pid];
+          if (!st) return;
+          st.matchesPlayed++;
+          if (ev.winner === 'B') st.matchesWon++;
+          st.gamesWon += ev.gamesB;
+          st.gamesLost += ev.gamesA;
+          st.bagelsGiven += ev.bagelsB;
+          if (ev.maxMarginB > st.biggestMargin) st.biggestMargin = ev.maxMarginB;
+        });
+
+        if (m.format === 'doubles' && teamA.length === 2 && teamB.length === 2) {
+          const recordPair = (ids, won, gW, gL) => {
+            const key = [...ids].sort().join('_');
+            if (!pairsMap[key]) {
+              pairsMap[key] = { ids: [...ids].sort(), played: 0, won: 0, gW: 0, gL: 0, diff: 0, winPct: 0 };
+            }
+            pairsMap[key].played++;
+            if (won) pairsMap[key].won++;
+            pairsMap[key].gW += gW;
+            pairsMap[key].gL += gL;
+          };
+          recordPair(teamA, ev.winner === 'A', ev.gamesA, ev.gamesB);
+          recordPair(teamB, ev.winner === 'B', ev.gamesB, ev.gamesA);
+        }
+      });
+
+      const leaderboard = Object.values(byPlayer).map(p => {
+        p.diff = p.gamesWon - p.gamesLost;
+        p.winPct = p.matchesPlayed > 0 ? Math.round((p.matchesWon / p.matchesPlayed) * 100) : 0;
+        return p;
+      }).sort((a, b) => {
+        if (b.gamesWon !== a.gamesWon) return b.gamesWon - a.gamesWon;
+        if (b.diff !== a.diff) return b.diff - a.diff;
+        return b.matchesWon - a.matchesWon;
+      });
+
+      const active = leaderboard.filter(p => p.matchesPlayed > 0);
+      const champion = completed.length > 0 ? leaderboard[0] : null;
+      const bestWinPct = active.length > 0
+        ? [...active].sort((a, b) => b.winPct - a.winPct || b.diff - a.diff)[0]
+        : null;
+      const mostLost = active.length > 0
+        ? [...active].sort((a, b) => b.gamesLost - a.gamesLost || a.diff - b.diff)[0]
+        : null;
+      const bagelKing = active.length > 0
+        ? [...active].sort((a, b) => b.bagelsGiven - a.bagelsGiven || b.biggestMargin - a.biggestMargin)[0]
+        : null;
+
+      const partnerships = Object.values(pairsMap).map(pair => {
+        pair.diff = pair.gW - pair.gL;
+        pair.winPct = pair.played > 0 ? Math.round((pair.won / pair.played) * 100) : 0;
+        return pair;
+      }).sort((a, b) => b.winPct - a.winPct || b.diff - a.diff || b.played - a.played);
+
+      return {
+        totalMatches: completed.length,
+        leaderboard,
+        champion,
+        bestWinPct,
+        mostLost,
+        bagelKing,
+        partnerships,
+        bestPartnership: partnerships[0] || null
+      };
+    }
+
+    // =========================================================================
+    // 6. FIREBASE INITIALIZATION & REAL-TIME SYNC (with LocalStorage Fallback)
+    // =========================================================================
+    async function initFirebase() {
+      const activeConfig = getActiveServerConfig();
+      try {
+        if (!activeConfig || !activeConfig.apiKey || !activeConfig.projectId) {
+          throw new Error('Server config not set yet.');
+        }
+        appState.appId = activeConfig.leagueRoomId || 'padel-league-pro-default';
+        const firebaseConfig = {
+          apiKey: activeConfig.apiKey,
+          authDomain: activeConfig.authDomain,
+          projectId: activeConfig.projectId,
+          storageBucket: activeConfig.storageBucket,
+          messagingSenderId: activeConfig.messagingSenderId,
+          appId: activeConfig.appId
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        appState.db = db;
+
+        setSyncStatus('syncing', 'Auth...');
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        appState.user = auth.currentUser;
+        if (!appState.user) throw new Error('Authentication failed.');
+
+        setSyncStatus('syncing', 'Syncing...');
+
+        // RULE 1: Strict public path for shared 4-friend league
+        const playersDocRef = doc(db, 'artifacts', appState.appId, 'public', 'data', 'config', 'players');
+        const matchesColRef = collection(db, 'artifacts', appState.appId, 'public', 'data', 'matches');
+
+        // Listen to players document
+        onSnapshot(playersDocRef, (snap) => {
+          if (snap.exists() && Array.isArray(snap.data().list)) {
+            appState.players = normalizePlayers(snap.data().list);
+          } else {
+            // Seed default 4 players once
+            appState.players = DEFAULT_PLAYERS.map(p => ({ ...p }));
+            setDoc(playersDocRef, { list: appState.players }).catch(console.error);
+          }
+          appState.useLocalFallback = false;
+          setSyncStatus('live', 'Live Sync');
+          renderAll();
+        }, (err) => {
+          console.error('Players sync error:', err);
+          setSyncStatus('error', 'Sync Error');
+        });
+
+        // Listen to matches collection (RULE 2: no complex queries, sort in memory)
+        onSnapshot(matchesColRef, (snap) => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          list.sort((a, b) => new Date(b.date) - new Date(a.date));
+          appState.matches = list;
+          appState.useLocalFallback = false;
+          document.getElementById('loadingOverlay').classList.add('hidden');
+          setSyncStatus('live', 'Live Sync');
+          renderAll();
+        }, (err) => {
+          console.error('Matches sync error:', err);
+          document.getElementById('loadingOverlay').classList.add('hidden');
+          setSyncStatus('error', 'Sync Error');
+        });
+
+      } catch (err) {
+        console.warn('Falling back to localStorage:', err.message);
+        appState.useLocalFallback = true;
+        loadLocalFallbackData();
+        document.getElementById('loadingOverlay').classList.add('hidden');
+        setSyncStatus('error', 'Local Only');
+        renderAll();
+      }
+    }
+
+    // Firestore / LocalStorage CRUD Actions
+    async function savePlayerNames(updatedPlayers) {
+      const normalized = normalizePlayers(updatedPlayers);
+      if (appState.useLocalFallback || !appState.user || !appState.db) {
+        appState.players = normalized;
+        saveLocalPlayers();
+        showToast('Players saved locally!');
+        renderAll();
+        return;
+      }
+      setSyncStatus('syncing', 'Saving...');
+      try {
+        const playersDocRef = doc(appState.db, 'artifacts', appState.appId, 'public', 'data', 'config', 'players');
+        await setDoc(playersDocRef, { list: normalized });
+        showToast('Players & colors updated!');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to save players', '⚠️');
+      }
+    }
+
+    async function saveMatchToCloud(matchData, existingId = null) {
+      if (appState.useLocalFallback || !appState.user || !appState.db) {
+        if (existingId) {
+          appState.matches = appState.matches.map(m => m.id === existingId ? { ...m, ...matchData, id: existingId } : m);
+        } else {
+          const newId = 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          appState.matches.push({ id: newId, ...matchData });
+          if (matchData.status === 'completed' && matchData.format === 'doubles') {
+            appState.rotationIndex = (appState.rotationIndex + 1) % DOUBLES_ROTATIONS.length;
+          }
+        }
+        appState.matches.sort((a, b) => new Date(b.date) - new Date(a.date));
+        saveLocalMatches();
+        showToast(matchData.status === 'paused' ? 'Paused & saved locally!' : (existingId ? 'Match updated!' : 'Match logged!'));
+        appState.editingMatchId = null;
+        appState.matchForm = createEmptyMatchForm();
+        switchTab(matchData.status === 'paused' ? 'history' : 'dashboard');
+        return;
+      }
+      setSyncStatus('syncing', 'Saving...');
+      try {
+        const colRef = collection(appState.db, 'artifacts', appState.appId, 'public', 'data', 'matches');
+        if (existingId) {
+          const docRef = doc(appState.db, 'artifacts', appState.appId, 'public', 'data', 'matches', existingId);
+          await updateDoc(docRef, matchData);
+          showToast(matchData.status === 'paused' ? 'Paused match updated' : 'Match updated!');
+        } else {
+          await addDoc(colRef, matchData);
+          if (matchData.status === 'completed' && matchData.format === 'doubles') {
+            appState.rotationIndex = (appState.rotationIndex + 1) % DOUBLES_ROTATIONS.length;
+          }
+          showToast(matchData.status === 'paused' ? 'Match paused & saved!' : 'Match logged!');
+        }
+        appState.editingMatchId = null;
+        appState.matchForm = createEmptyMatchForm();
+        switchTab(matchData.status === 'paused' ? 'history' : 'dashboard');
+      } catch (err) {
+        console.error(err);
+        showToast('Error saving match', '⚠️');
+      }
+    }
+
+    async function deleteMatchFromCloud(matchId) {
+      const ok = await showConfirm('Delete Match?', 'This will permanently remove this match and recalculate all weekly stats and badges.');
+      if (!ok) return;
+      if (appState.useLocalFallback || !appState.user || !appState.db) {
+        appState.matches = appState.matches.filter(m => m.id !== matchId);
+        saveLocalMatches();
+        showToast('Match deleted');
+        renderAll();
+        return;
+      }
+      setSyncStatus('syncing', 'Deleting...');
+      try {
+        const docRef = doc(appState.db, 'artifacts', appState.appId, 'public', 'data', 'matches', matchId);
+        await deleteDoc(docRef);
+        showToast('Match deleted');
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to delete match', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & RENDERING
+    // =========================================================================
+    function switchTab(tab) {
+      appState.activeTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('text-sky-300', isActive);
+        btn.classList.toggle('text-white/60', !isActive);
+      });
+      ['dashboard', 'match', 'history', 'players'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      if (tab === 'match' && !appState.matchForm) {
+        appState.matchForm = createEmptyMatchForm();
+      }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      const pausedCount = appState.matches.filter(m => m.status === 'paused').length;
+      document.getElementById('pausedNavDot').classList.toggle('hidden', pausedCount === 0);
+
+      ['dashboard', 'match', 'history', 'players'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== appState.activeTab);
+      });
+
+      if (appState.activeTab === 'dashboard') renderDashboard();
+      if (appState.activeTab === 'match') renderMatchForm();
+      if (appState.activeTab === 'history') renderHistory();
+      if (appState.activeTab === 'players') renderPlayers();
+    }
+
+    // --- DASHBOARD VIEW ---
+    function renderDashboard() {
+      const el = document.getElementById('view-dashboard');
+      const currentWeekKey = getISOWeekKey(new Date());
+
+      // Collect all distinct weeks
+      const weeksSet = new Set([currentWeekKey]);
+      appState.matches.forEach(m => {
+        if (m.weekKey) weeksSet.add(m.weekKey);
+      });
+      const weeks = Array.from(weeksSet).sort().reverse();
+
+      const activePeriodKey = appState.selectedPeriod === 'current' ? currentWeekKey : appState.selectedPeriod;
+      const filteredMatches = activePeriodKey === 'all'
+        ? appState.matches
+        : appState.matches.filter(m => (m.weekKey || getISOWeekKey(m.date)) === activePeriodKey);
+
+      const pausedMatches = appState.matches.filter(m => m.status === 'paused');
+      const stats = computeStats(filteredMatches);
+
+      el.innerHTML = `
+        <!-- Paused Match Banner -->
+        ${pausedMatches.length > 0 ? `
+          <div class="rounded-2xl bg-black border border-sky-300/60 p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-sky-300 animate-pulse"></span>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">${pausedMatches.length} Paused Match${pausedMatches.length > 1 ? 'es' : ''}</span>
+              </div>
+              <p class="text-xs text-white/80 truncate mt-0.5">
+                ${escapeHtml((pausedMatches[0].teamA || []).map(getPlayerName).join(' & '))} vs ${escapeHtml((pausedMatches[0].teamB || []).map(getPlayerName).join(' & '))}
+              </p>
+            </div>
+            <button data-resume-id="${pausedMatches[0].id}" class="shrink-0 px-3.5 py-2 rounded-xl bg-sky-300 text-black font-extrabold text-xs hover:bg-sky-200 transition active:scale-95">
+              Resume
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Period Filter Bar -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button data-period="all" class="period-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition ${activePeriodKey === 'all' ? 'bg-sky-300 text-black' : 'bg-black text-white border border-white/25'}">
+            All-Time
+          </button>
+          ${weeks.map(wk => `
+            <button data-period="${wk}" class="period-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition ${activePeriodKey === wk ? 'bg-sky-300 text-black' : 'bg-black text-white border border-white/25'}">
+              ${escapeHtml(getWeekLabel(wk))}
+            </button>
+          `).join('')}
+        </div>
+
+        <!-- Weekly Champion Hero Card -->
+        ${stats.champion ? `
+          <div class="relative overflow-hidden rounded-3xl bg-black border border-sky-300/60 p-5">
+            <div class="flex items-start justify-between relative z-10">
+              <div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-300/15 border border-sky-300/40 text-[10px] font-extrabold uppercase tracking-wider text-sky-200 mb-2">
+                  🏆 ${activePeriodKey === 'all' ? 'All-Time Leader' : 'Weekly Champion'}
+                </span>
+                <h2 class="text-2xl font-black text-white tracking-tight">${escapeHtml(stats.champion.name)}</h2>
+                <p class="text-xs text-sky-200/75 mt-1">${stats.totalMatches} completed match${stats.totalMatches === 1 ? '' : 'es'} in period</p>
+              </div>
+              <div class="text-right">
+                <div class="text-3xl font-black text-sky-300 leading-none">${stats.champion.gamesWon}</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-white/70 mt-1">Games Won</div>
+                <div class="text-xs font-bold text-white mt-1.5">
+                  ${stats.champion.diff >= 0 ? '+' : ''}${stats.champion.diff} diff
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="rounded-3xl bg-black border border-dashed border-white/30 p-7 text-center">
+            <div class="text-3xl mb-2">🎾</div>
+            <h3 class="text-base font-extrabold text-white">No matches logged yet</h3>
+            <p class="text-xs text-sky-200/75 mt-1 mb-4">Record your first match to light up the weekly leaderboard and badges!</p>
+            <button id="emptyNewMatchBtn" class="px-5 py-2.5 rounded-2xl bg-sky-300 text-black font-extrabold text-sm hover:bg-sky-200 transition active:scale-95">
+              + Log First Match
+            </button>
+          </div>
+        `}
+
+        <!-- Standings Table -->
+        <div class="rounded-3xl bg-black border border-white/20 overflow-hidden">
+          <div class="px-4 py-3 border-b border-white/15 flex items-center justify-between bg-black">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">Leaderboard</h3>
+            <span class="text-[10px] font-medium text-sky-200/80">Tiebreaker: Game Diff (+/-)</span>
+          </div>
+          <div class="divide-y divide-white/15">
+            ${stats.leaderboard.map((p, idx) => `
+              <div class="px-4 py-3 flex items-center gap-3 ${idx === 0 && p.matchesPlayed > 0 ? 'bg-sky-300/10' : 'bg-black'}">
+                <div class="w-6 text-center text-sm font-black ${idx === 0 && p.matchesPlayed > 0 ? 'text-sky-300' : 'text-white/50'}">
+                  ${idx + 1}
+                </div>
+                <div class="w-7 h-7 rounded-full shrink-0 flex items-center justify-center text-[11px] font-black text-white bg-black border-2" style="border-color:${escapeHtml(p.color || '#7dd3fc')}">
+                  ${escapeHtml((p.name || 'P').slice(0, 1).toUpperCase())}
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-bold text-white truncate">${escapeHtml(p.name)}</span>
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${escapeHtml(p.color || '#7dd3fc')}"></span>
+                  </div>
+                  <div class="text-[11px] text-sky-200/75">${p.matchesWon}W–${p.matchesPlayed - p.matchesWon}L (${p.winPct}%)</div>
+                </div>
+                <div class="flex items-center gap-4 text-right shrink-0">
+                  <div>
+                    <div class="text-sm font-black text-sky-300 leading-none">${p.gamesWon}</div>
+                    <div class="text-[9px] font-bold uppercase text-white/60 mt-0.5">GW</div>
+                  </div>
+                  <div>
+                    <div class="text-sm font-bold text-white/80 leading-none">${p.gamesLost}</div>
+                    <div class="text-[9px] font-bold uppercase text-white/60 mt-0.5">GL</div>
+                  </div>
+                  <div class="w-10">
+                    <div class="text-sm font-extrabold leading-none ${p.diff > 0 ? 'text-sky-300' : p.diff < 0 ? 'text-white/60' : 'text-white/80'}">
+                      ${p.diff > 0 ? '+' : ''}${p.diff}
+                    </div>
+                    <div class="text-[9px] font-bold uppercase text-white/60 mt-0.5">DIFF</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Highlight Badges Grid -->
+        ${stats.totalMatches > 0 ? `
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-200/80 mb-2.5 px-1">Highlights & Badges</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <!-- Best Win % -->
+              <div class="rounded-2xl bg-black border border-white/20 p-3.5">
+                <div class="text-[11px] font-bold text-sky-300 flex items-center gap-1 mb-1">🎯 Best Win %</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(stats.bestWinPct?.color || '#7dd3fc')}"></span>
+                  <div class="text-base font-extrabold text-white truncate">${escapeHtml(stats.bestWinPct?.name || '-')}</div>
+                </div>
+                <div class="text-xs text-sky-100/80 mt-0.5">${stats.bestWinPct?.winPct ?? 0}% (${stats.bestWinPct?.matchesWon ?? 0}/${stats.bestWinPct?.matchesPlayed ?? 0})</div>
+              </div>
+
+              <!-- Most Games Lost -->
+              <div class="rounded-2xl bg-black border border-white/20 p-3.5">
+                <div class="text-[11px] font-bold text-white flex items-center gap-1 mb-1">😅 Most Lost</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(stats.mostLost?.color || '#7dd3fc')}"></span>
+                  <div class="text-base font-extrabold text-white truncate">${escapeHtml(stats.mostLost?.name || '-')}</div>
+                </div>
+                <div class="text-xs text-sky-100/80 mt-0.5">${stats.mostLost?.gamesLost ?? 0} games lost</div>
+              </div>
+
+              <!-- Bagel King / Biggest Margin -->
+              <div class="rounded-2xl bg-black border border-white/20 p-3.5">
+                <div class="text-[11px] font-bold text-sky-200 flex items-center gap-1 mb-1">🥯 Bagel King</div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full shrink-0" style="background:${escapeHtml(stats.bagelKing?.color || '#7dd3fc')}"></span>
+                  <div class="text-base font-extrabold text-white truncate">${escapeHtml(stats.bagelKing?.name || '-')}</div>
+                </div>
+                <div class="text-xs text-sky-100/80 mt-0.5">
+                  ${stats.bagelKing?.bagelsGiven > 0
+                    ? `${stats.bagelKing.bagelsGiven} bagel${stats.bagelKing.bagelsGiven > 1 ? 's' : ''} (6-0)`
+                    : `Max margin: +${stats.bagelKing?.biggestMargin ?? 0}`}
+                </div>
+              </div>
+
+              <!-- Best Partnership -->
+              <div class="rounded-2xl bg-black border border-white/20 p-3.5">
+                <div class="text-[11px] font-bold text-sky-300 flex items-center gap-1 mb-1">🤝 Best Duo</div>
+                ${stats.bestPartnership ? `
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <div class="flex -space-x-1 shrink-0">
+                      ${stats.bestPartnership.ids.map(pid => `<span class="w-2 h-2 rounded-full ring-1 ring-black" style="background:${escapeHtml(getPlayerColor(pid))}"></span>`).join('')}
+                    </div>
+                    <div class="text-sm font-extrabold text-white truncate">${escapeHtml(stats.bestPartnership.ids.map(getPlayerName).join(' & '))}</div>
+                  </div>
+                  <div class="text-xs text-sky-100/80 mt-0.5">${stats.bestPartnership.winPct}% (${stats.bestPartnership.diff >= 0 ? '+' : ''}${stats.bestPartnership.diff} diff)</div>
+                ` : `
+                  <div class="text-sm font-bold text-white/50">No doubles yet</div>
+                `}
+              </div>
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      // Bind events
+      el.querySelectorAll('.period-btn').forEach(btn => {
+        btn.onclick = () => {
+          appState.selectedPeriod = btn.dataset.period;
+          renderDashboard();
+        };
+      });
+      const emptyBtn = el.querySelector('#emptyNewMatchBtn');
+      if (emptyBtn) emptyBtn.onclick = () => {
+        appState.editingMatchId = null;
+        appState.matchForm = createEmptyMatchForm();
+        switchTab('match');
+      };
+      el.querySelectorAll('[data-resume-id]').forEach(btn => {
+        btn.onclick = () => startEditingMatch(btn.dataset.resumeId);
+      });
+    }
+
+    // --- MATCH FORM VIEW ---
+    function startEditingMatch(matchId) {
+      const m = appState.matches.find(x => x.id === matchId);
+      if (!m) return;
+      appState.editingMatchId = m.id;
+      const sets = [
+        { a: m.sets?.[0]?.a ?? '', b: m.sets?.[0]?.b ?? '', tbA: m.sets?.[0]?.tbA ?? '', tbB: m.sets?.[0]?.tbB ?? '' },
+        { a: m.sets?.[1]?.a ?? '', b: m.sets?.[1]?.b ?? '', tbA: m.sets?.[1]?.tbA ?? '', tbB: m.sets?.[1]?.tbB ?? '' },
+        { a: m.sets?.[2]?.a ?? '', b: m.sets?.[2]?.b ?? '', tbA: m.sets?.[2]?.tbA ?? '', tbB: m.sets?.[2]?.tbB ?? '' }
+      ];
+      appState.matchForm = {
+        format: m.format || 'doubles',
+        bestOf: m.bestOf || 3,
+        teamA: [...(m.teamA || [])],
+        teamB: [...(m.teamB || [])],
+        sets,
+        date: toLocalDatetimeInputValue(m.date)
+      };
+      switchTab('match');
+    }
+
+    function renderMatchForm() {
+      const el = document.getElementById('view-match');
+      if (!appState.matchForm) appState.matchForm = createEmptyMatchForm();
+      const f = appState.matchForm;
+      const isEditing = Boolean(appState.editingMatchId);
+      const numSets = f.bestOf === 1 ? 1 : 3;
+
+      el.innerHTML = `
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black text-white">${isEditing ? 'Edit / Resume Match' : 'New Match'}</h2>
+            <p class="text-xs text-sky-200/75">Enter games won per set (e.g. 6-4, 7-5)</p>
+          </div>
+          ${isEditing ? `
+            <button id="cancelEditBtn" class="px-3 py-1.5 rounded-xl bg-black text-xs font-bold text-white border border-white/25 hover:bg-white/10">
+              Cancel
+            </button>
+          ` : ''}
+        </div>
+
+        <!-- Format & Length Toggles -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-black p-1 rounded-2xl border border-white/20 grid grid-cols-2 gap-1">
+            <button data-format="doubles" class="fmt-btn py-2.5 rounded-xl text-xs font-extrabold transition ${f.format === 'doubles' ? 'bg-sky-300 text-black' : 'text-white/70 hover:text-white'}">2v2</button>
+            <button data-format="singles" class="fmt-btn py-2.5 rounded-xl text-xs font-extrabold transition ${f.format === 'singles' ? 'bg-sky-300 text-black' : 'text-white/70 hover:text-white'}">1v1</button>
+          </div>
+          <div class="bg-black p-1 rounded-2xl border border-white/20 grid grid-cols-2 gap-1">
+            <button data-bestof="3" class="bo-btn py-2.5 rounded-xl text-xs font-extrabold transition ${f.bestOf === 3 ? 'bg-white text-black' : 'text-white/70 hover:text-white'}">Best of 3</button>
+            <button data-bestof="1" class="bo-btn py-2.5 rounded-xl text-xs font-extrabold transition ${f.bestOf === 1 ? 'bg-white text-black' : 'text-white/70 hover:text-white'}">1 Set</button>
+          </div>
+        </div>
+
+        <!-- Team Selection -->
+        <div class="rounded-3xl bg-black border border-white/20 p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-white">Teams</span>
+            ${f.format === 'doubles' ? `
+              <button id="rotatePairsBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black border border-sky-300/50 hover:bg-sky-300/15 text-sky-300 text-xs font-bold transition active:scale-95">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Rotate Pairs
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <!-- Team A -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">Team A</div>
+              ${[0, ...(f.format === 'doubles' ? [1] : [])].map(slot => `
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/25" style="background:${escapeHtml(getPlayerColor(f.teamA[slot]))}"></span>
+                  <select data-team="A" data-slot="${slot}" class="team-select flex-1 min-w-0 bg-black border border-sky-300/40 rounded-xl px-2.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-sky-300">
+                    ${appState.players.map(p => `<option value="${p.id}" ${f.teamA[slot] === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Team B -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-white">Team B</div>
+              ${[0, ...(f.format === 'doubles' ? [1] : [])].map(slot => `
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/25" style="background:${escapeHtml(getPlayerColor(f.teamB[slot]))}"></span>
+                  <select data-team="B" data-slot="${slot}" class="team-select flex-1 min-w-0 bg-black border border-white/30 rounded-xl px-2.5 py-2.5 text-sm font-bold text-white focus:outline-none focus:border-white">
+                    ${appState.players.map(p => `<option value="${p.id}" ${f.teamB[slot] === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+                  </select>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Set Scores Entry -->
+        <div class="rounded-3xl bg-black border border-white/20 p-4 space-y-3">
+          <div class="grid grid-cols-5 text-center text-[11px] font-extrabold uppercase tracking-wider text-white/70 px-1">
+            <div>Set</div>
+            <div class="col-span-2 text-sky-300">Team A</div>
+            <div class="col-span-2 text-white">Team B</div>
+          </div>
+
+          ${Array.from({ length: numSets }).map((_, i) => `
+            <div class="space-y-1.5">
+              <div class="grid grid-cols-5 items-center gap-2">
+                <div class="text-center text-sm font-black text-white/80">S${i + 1}</div>
+                <input type="number" inputmode="numeric" min="0" max="20" placeholder="-"
+                  data-set="${i}" data-side="a" value="${f.sets[i].a}"
+                  class="set-input col-span-2 w-full h-12 rounded-2xl bg-black border border-sky-300/40 text-center text-xl font-black text-white focus:outline-none focus:border-sky-300" />
+                <input type="number" inputmode="numeric" min="0" max="20" placeholder="-"
+                  data-set="${i}" data-side="b" value="${f.sets[i].b}"
+                  class="set-input col-span-2 w-full h-12 rounded-2xl bg-black border border-white/30 text-center text-xl font-black text-white focus:outline-none focus:border-white" />
+              </div>
+              <div id="tbRow-${i}" class="${String(f.sets[i].a) === '6' && String(f.sets[i].b) === '6' ? '' : 'hidden'} grid grid-cols-5 items-center gap-2 pb-1">
+                <div class="text-center text-[10px] font-extrabold uppercase tracking-wider text-sky-300">TB</div>
+                <input type="number" inputmode="numeric" min="0" max="99" placeholder="Pts"
+                  data-set="${i}" data-tb="tbA" value="${f.sets[i].tbA ?? ''}"
+                  class="tb-input col-span-2 w-full h-9 rounded-xl bg-black border border-sky-300/50 text-center text-sm font-bold text-sky-200 focus:outline-none focus:border-sky-300" />
+                <input type="number" inputmode="numeric" min="0" max="99" placeholder="Pts"
+                  data-set="${i}" data-tb="tbB" value="${f.sets[i].tbB ?? ''}"
+                  class="tb-input col-span-2 w-full h-9 rounded-xl bg-black border border-white/40 text-center text-sm font-bold text-white focus:outline-none focus:border-white" />
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <!-- Date / Time Picker (supports adding previous matches) -->
+        <div class="rounded-2xl bg-black border border-white/20 p-3.5 flex items-center justify-between gap-3">
+          <label for="matchDateInput" class="text-xs font-extrabold uppercase tracking-wider text-white shrink-0">Date & Time</label>
+          <input id="matchDateInput" type="datetime-local" value="${f.date}"
+            class="bg-black border border-white/25 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-300" />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <button id="pauseMatchBtn" class="py-3.5 rounded-2xl bg-black border border-white/40 text-white font-extrabold text-sm hover:bg-white/10 transition active:scale-95">
+            ⏸ Pause & Save
+          </button>
+          <button id="saveMatchBtn" class="py-3.5 rounded-2xl bg-sky-300 text-black font-extrabold text-sm hover:bg-sky-200 transition active:scale-95">
+            ✓ Save Match
+          </button>
+        </div>
+      `;
+
+      // Events
+      const cancelBtn = el.querySelector('#cancelEditBtn');
+      if (cancelBtn) cancelBtn.onclick = () => {
+        appState.editingMatchId = null;
+        appState.matchForm = createEmptyMatchForm();
+        switchTab('history');
+      };
+
+      el.querySelectorAll('.fmt-btn').forEach(b => b.onclick = () => {
+        f.format = b.dataset.format;
+        if (f.format === 'singles') {
+          f.teamA = [f.teamA[0] || 'p1'];
+          f.teamB = [f.teamB[0] || 'p2'];
+        } else {
+          const rot = DOUBLES_ROTATIONS[appState.rotationIndex % DOUBLES_ROTATIONS.length];
+          f.teamA = [...rot.teamA];
+          f.teamB = [...rot.teamB];
+        }
+        renderMatchForm();
+      });
+
+      el.querySelectorAll('.bo-btn').forEach(b => b.onclick = () => {
+        f.bestOf = Number(b.dataset.bestof);
+        renderMatchForm();
+      });
+
+      const rotBtn = el.querySelector('#rotatePairsBtn');
+      if (rotBtn) rotBtn.onclick = () => {
+        appState.rotationIndex = (appState.rotationIndex + 1) % DOUBLES_ROTATIONS.length;
+        const rot = DOUBLES_ROTATIONS[appState.rotationIndex];
+        f.teamA = [...rot.teamA];
+        f.teamB = [...rot.teamB];
+        renderMatchForm();
+        showToast('Partners rotated!', '🔄');
+      };
+
+      el.querySelectorAll('.team-select').forEach(sel => {
+        sel.onchange = () => {
+          const slot = Number(sel.dataset.slot);
+          if (sel.dataset.team === 'A') f.teamA[slot] = sel.value;
+          else f.teamB[slot] = sel.value;
+          renderMatchForm();
+        };
+      });
+
+      el.querySelectorAll('.set-input').forEach(inp => {
+        inp.oninput = () => {
+          const idx = Number(inp.dataset.set);
+          const side = inp.dataset.side;
+          f.sets[idx][side] = inp.value;
+          const tbRow = el.querySelector(`#tbRow-${idx}`);
+          if (tbRow) {
+            const isSixSix = String(f.sets[idx].a).trim() === '6' && String(f.sets[idx].b).trim() === '6';
+            tbRow.classList.toggle('hidden', !isSixSix);
+          }
+        };
+      });
+
+      el.querySelectorAll('.tb-input').forEach(inp => {
+        inp.oninput = () => {
+          const idx = Number(inp.dataset.set);
+          const tbSide = inp.dataset.tb;
+          f.sets[idx][tbSide] = inp.value;
+        };
+      });
+
+      el.querySelector('#matchDateInput').onchange = (e) => {
+        f.date = e.target.value;
+      };
+
+      const submitMatch = (status) => {
+        const allSelected = [...f.teamA, ...f.teamB];
+        if (new Set(allSelected).size !== allSelected.length) {
+          showToast('Pick different players for each slot', '⚠️');
+          return;
+        }
+        const setsSlice = f.sets.slice(0, f.bestOf === 1 ? 1 : 3);
+        const setsToSave = [];
+        for (let i = 0; i < setsSlice.length; i++) {
+          const rawA = String(setsSlice[i].a ?? '').trim();
+          const rawB = String(setsSlice[i].b ?? '').trim();
+          if (rawA === '' && rawB === '') {
+            setsToSave.push({ a: '', b: '', tbA: '', tbB: '' });
+            continue;
+          }
+          if (rawA === '' || rawB === '') {
+            if (status === 'completed') {
+              showToast(`Complete both scores for Set ${i + 1}`, '⚠️');
+              return;
+            }
+            setsToSave.push({ a: rawA === '' ? '' : Math.max(0, Math.floor(Number(rawA) || 0)), b: rawB === '' ? '' : Math.max(0, Math.floor(Number(rawB) || 0)), tbA: '', tbB: '' });
+            continue;
+          }
+          const numA = Number(rawA);
+          const numB = Number(rawB);
+          if (!Number.isFinite(numA) || !Number.isFinite(numB) || numA < 0 || numB < 0 || !Number.isInteger(numA) || !Number.isInteger(numB)) {
+            showToast(`Set ${i + 1} needs whole numbers (0+)`, '⚠️');
+            return;
+          }
+          let tbA = '';
+          let tbB = '';
+          if (numA === 6 && numB === 6) {
+            const rawTbA = String(setsSlice[i].tbA ?? '').trim();
+            const rawTbB = String(setsSlice[i].tbB ?? '').trim();
+            if (rawTbA === '' || rawTbB === '') {
+              if (status === 'completed') {
+                showToast(`Enter tiebreak points for Set ${i + 1}`, '⚠️');
+                return;
+              }
+              tbA = rawTbA === '' ? '' : Math.max(0, Math.floor(Number(rawTbA) || 0));
+              tbB = rawTbB === '' ? '' : Math.max(0, Math.floor(Number(rawTbB) || 0));
+            } else {
+              const nTbA = Number(rawTbA);
+              const nTbB = Number(rawTbB);
+              if (!Number.isInteger(nTbA) || !Number.isInteger(nTbB) || nTbA < 0 || nTbB < 0) {
+                showToast(`Tiebreak in Set ${i + 1} needs whole numbers`, '⚠️');
+                return;
+              }
+              if (status === 'completed') {
+                const high = Math.max(nTbA, nTbB);
+                const low = Math.min(nTbA, nTbB);
+                if (high < 7 || high - low < 2) {
+                  showToast(`Set ${i + 1} tiebreak: first to 7 by 2 pts`, '⚠️');
+                  return;
+                }
+              }
+              tbA = nTbA;
+              tbB = nTbB;
+            }
+          }
+          setsToSave.push({ a: numA, b: numB, tbA, tbB });
+        }
+
+        const hasAnyScore = setsToSave.some(s => s.a !== '' && s.b !== '');
+        if (status === 'completed' && !hasAnyScore) {
+          showToast('Enter at least 1 set score', '⚠️');
+          return;
+        }
+        const parsedDate = f.date ? new Date(f.date) : new Date();
+        const isoDate = isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
+        const payload = {
+          format: f.format,
+          bestOf: f.bestOf,
+          teamA: f.teamA,
+          teamB: f.teamB,
+          sets: setsToSave,
+          date: isoDate,
+          weekKey: getISOWeekKey(isoDate),
+          status,
+          updatedAt: new Date().toISOString()
+        };
+        saveMatchToCloud(payload, appState.editingMatchId);
+      };
+
+      const disableActionsBriefly = () => {
+        const pauseBtn = el.querySelector('#pauseMatchBtn');
+        const saveBtn = el.querySelector('#saveMatchBtn');
+        if (pauseBtn) pauseBtn.disabled = true;
+        if (saveBtn) saveBtn.disabled = true;
+        setTimeout(() => {
+          if (pauseBtn) pauseBtn.disabled = false;
+          if (saveBtn) saveBtn.disabled = false;
+        }, 1200);
+      };
+
+      el.querySelector('#pauseMatchBtn').onclick = () => {
+        disableActionsBriefly();
+        submitMatch('paused');
+      };
+      el.querySelector('#saveMatchBtn').onclick = () => {
+        disableActionsBriefly();
+        submitMatch('completed');
+      };
+    }
+
+    // --- HISTORY VIEW ---
+    function renderHistory() {
+      const el = document.getElementById('view-history');
+      const currentWeekKey = getISOWeekKey(new Date());
+
+      // Normalize status filter (remove 'all')
+      if (appState.historyFilter !== 'completed' && appState.historyFilter !== 'paused') {
+        appState.historyFilter = 'completed';
+      }
+
+      // Matches belonging to the selected status tab
+      const statusMatches = appState.matches.filter(m => m.status === appState.historyFilter);
+
+      // Build sorted list of weeks that have matches in this tab (always include current week)
+      const weekCounts = {};
+      weekCounts[currentWeekKey] = 0;
+      statusMatches.forEach(m => {
+        const wk = m.weekKey || getISOWeekKey(m.date);
+        weekCounts[wk] = (weekCounts[wk] || 0) + 1;
+      });
+      const availableWeeks = Object.keys(weekCounts).sort().reverse();
+
+      let activeWeek = appState.historyWeek === 'current' ? currentWeekKey : appState.historyWeek;
+      if (!availableWeeks.includes(activeWeek)) {
+        activeWeek = availableWeeks[0] || currentWeekKey;
+        appState.historyWeek = activeWeek;
+      }
+
+      const filtered = statusMatches.filter(m => (m.weekKey || getISOWeekKey(m.date)) === activeWeek);
+
+      // Group filtered matches by calendar day for cleaner visualization
+      const byDay = {};
+      filtered.forEach(m => {
+        const d = new Date(m.date);
+        const dayKey = isNaN(d.getTime()) ? 'Unknown' : d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+        if (!byDay[dayKey]) byDay[dayKey] = [];
+        byDay[dayKey].push(m);
+      });
+
+      const renderMatchCard = (m) => {
+        const ev = evaluateMatch(m);
+        const isPaused = m.status === 'paused';
+        return `
+          <div class="rounded-3xl bg-black border ${isPaused ? 'border-sky-300/70' : 'border-white/20'} p-4 space-y-3">
+            <div class="flex items-center justify-between text-[11px]">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-white/70">${escapeHtml(formatDisplayDate(m.date))}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/10 text-white font-bold uppercase text-[9px]">${m.format === 'doubles' ? '2v2' : '1v1'} • Bo${m.bestOf || 3}</span>
+              </div>
+              ${isPaused ? `<span class="px-2 py-0.5 rounded-full bg-sky-300/20 border border-sky-300/40 text-sky-300 font-extrabold uppercase text-[9px]">Paused</span>` : ''}
+            </div>
+
+            <!-- Teams & Score -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="flex -space-x-1 shrink-0">
+                    ${(m.teamA || []).map(pid => `<span class="w-2.5 h-2.5 rounded-full ring-1 ring-black" style="background:${escapeHtml(getPlayerColor(pid))}"></span>`).join('')}
+                  </div>
+                  <div class="text-sm font-extrabold ${ev.winner === 'A' ? 'text-sky-300' : 'text-white'} truncate">
+                    ${ev.winner === 'A' ? '🏆 ' : ''}${escapeHtml((m.teamA || []).map(getPlayerName).join(' & '))}
+                  </div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  ${(m.sets || []).filter(s => s.a !== '' || s.b !== '').map(s => {
+                    const hasTb = Number(s.a) === 6 && Number(s.b) === 6 && s.tbA !== '' && s.tbB !== '' && s.tbA != null && s.tbB != null;
+                    const aWon = Number(s.a) > Number(s.b) || (hasTb && Number(s.tbA) > Number(s.tbB));
+                    return `<span class="min-w-[28px] text-center text-sm font-black ${aWon ? 'text-sky-300' : 'text-white/50'}">${s.a === '' ? '-' : s.a}${hasTb ? `<sup class="text-[9px] font-bold ml-0.5">${s.tbA}</sup>` : ''}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="flex -space-x-1 shrink-0">
+                    ${(m.teamB || []).map(pid => `<span class="w-2.5 h-2.5 rounded-full ring-1 ring-black" style="background:${escapeHtml(getPlayerColor(pid))}"></span>`).join('')}
+                  </div>
+                  <div class="text-sm font-extrabold ${ev.winner === 'B' ? 'text-sky-300' : 'text-white'} truncate">
+                    ${ev.winner === 'B' ? '🏆 ' : ''}${escapeHtml((m.teamB || []).map(getPlayerName).join(' & '))}
+                  </div>
+                </div>
+                <div class="flex gap-2 shrink-0">
+                  ${(m.sets || []).filter(s => s.a !== '' || s.b !== '').map(s => {
+                    const hasTb = Number(s.a) === 6 && Number(s.b) === 6 && s.tbA !== '' && s.tbB !== '' && s.tbA != null && s.tbB != null;
+                    const bWon = Number(s.b) > Number(s.a) || (hasTb && Number(s.tbB) > Number(s.tbA));
+                    return `<span class="min-w-[28px] text-center text-sm font-black ${bWon ? 'text-sky-300' : 'text-white/50'}">${s.b === '' ? '-' : s.b}${hasTb ? `<sup class="text-[9px] font-bold ml-0.5">${s.tbB}</sup>` : ''}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex gap-2 pt-2 border-t border-white/15">
+              <button data-edit-id="${m.id}" class="flex-1 py-2 rounded-xl ${isPaused ? 'bg-sky-300 text-black' : 'bg-black border border-white/25 text-white hover:bg-white/10'} font-bold text-xs transition active:scale-95">
+                ${isPaused ? 'Resume Match' : 'Edit'}
+              </button>
+              <button data-delete-id="${m.id}" class="px-4 py-2 rounded-xl bg-black border border-white/25 text-white/80 font-bold text-xs hover:bg-white/10 transition active:scale-95">
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      };
+
+      const completedCount = appState.matches.filter(m => m.status === 'completed').length;
+      const pausedCount = appState.matches.filter(m => m.status === 'paused').length;
+
+      el.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-black text-white">Match Log</h2>
+          <span class="text-xs font-bold text-sky-200/80">${filtered.length} match${filtered.length === 1 ? '' : 'es'}</span>
+        </div>
+
+        <!-- Status Tabs (Completed / Paused) -->
+        <div class="grid grid-cols-2 gap-2 bg-black p-1 rounded-2xl border border-white/20">
+          <button data-hfilter="completed" class="hfilter-btn py-2.5 rounded-xl text-xs font-extrabold transition ${appState.historyFilter === 'completed' ? 'bg-sky-300 text-black' : 'text-white/70 hover:text-white'}">
+            Completed (${completedCount})
+          </button>
+          <button data-hfilter="paused" class="hfilter-btn py-2.5 rounded-xl text-xs font-extrabold transition ${appState.historyFilter === 'paused' ? 'bg-sky-300 text-black' : 'text-white/70 hover:text-white'}">
+            Paused (${pausedCount})
+          </button>
+        </div>
+
+        <!-- Weekly Calendar Dropdown -->
+        <div class="rounded-2xl bg-black border border-white/20 p-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 shrink-0 text-sky-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <label for="historyWeekSelect" class="text-xs font-extrabold uppercase tracking-wider text-white">Week</label>
+          </div>
+          <select id="historyWeekSelect" class="flex-1 min-w-0 bg-black border border-sky-300/40 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-sky-300">
+            ${availableWeeks.map(wk => `
+              <option value="${wk}" ${wk === activeWeek ? 'selected' : ''}>
+                ${escapeHtml(getWeekLabel(wk))} — ${weekCounts[wk]} match${weekCounts[wk] === 1 ? '' : 'es'}
+              </option>
+            `).join('')}
+          </select>
+        </div>
+
+        ${filtered.length === 0 ? `
+          <div class="rounded-3xl bg-black border border-dashed border-white/25 p-8 text-center">
+            <p class="text-sm font-semibold text-sky-200/75">No ${appState.historyFilter} matches in ${escapeHtml(getWeekLabel(activeWeek))}.</p>
+          </div>
+        ` : `
+          <div class="space-y-4">
+            ${Object.entries(byDay).map(([dayLabel, matches]) => `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300">${escapeHtml(dayLabel)}</span>
+                  <span class="text-[10px] font-bold text-white/50">${matches.length} match${matches.length === 1 ? '' : 'es'}</span>
+                </div>
+                <div class="space-y-3">
+                  ${matches.map(renderMatchCard).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      `;
+
+      el.querySelectorAll('.hfilter-btn').forEach(b => b.onclick = () => {
+        appState.historyFilter = b.dataset.hfilter;
+        renderHistory();
+      });
+      const weekSelect = el.querySelector('#historyWeekSelect');
+      if (weekSelect) {
+        weekSelect.onchange = () => {
+          appState.historyWeek = weekSelect.value;
+          renderHistory();
+        };
+      }
+      el.querySelectorAll('[data-edit-id]').forEach(b => b.onclick = () => startEditingMatch(b.dataset.editId));
+      el.querySelectorAll('[data-delete-id]').forEach(b => b.onclick = () => deleteMatchFromCloud(b.dataset.deleteId));
+    }
+
+    // --- PLAYERS VIEW ---
+    function renderPlayers() {
+      const el = document.getElementById('view-players');
+      const allStats = computeStats(appState.matches);
+
+      el.innerHTML = `
+        <div>
+          <h2 class="text-xl font-black text-white">Players & Nicknames</h2>
+          <p class="text-xs text-sky-200/75 mt-0.5">Customize names and accent colors—synced live across all 4 phones.</p>
+        </div>
+
+        <div class="rounded-3xl bg-black border border-white/20 p-4 space-y-4">
+          ${appState.players.map((p, idx) => {
+            const currentColor = p.color || PLAYER_COLOR_PALETTE[idx % PLAYER_COLOR_PALETTE.length].hex;
+            const initial = (p.name || `P${idx + 1}`).slice(0, 1).toUpperCase();
+            return `
+              <div class="rounded-2xl bg-black border border-white/15 p-3 space-y-3" data-player-card="${idx}">
+                <!-- Name Input + Live Preview Chip -->
+                <div class="flex items-center gap-2.5">
+                  <div class="player-preview-avatar w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm font-black text-white bg-black border-2" style="border-color:${escapeHtml(currentColor)}">
+                    ${escapeHtml(initial)}
+                  </div>
+                  <input type="text" maxlength="20" data-pidx="${idx}" value="${escapeHtml(p.name)}"
+                    class="player-name-input flex-1 min-w-0 bg-black border border-white/25 rounded-xl px-3 py-2 text-sm font-bold text-white focus:outline-none focus:border-sky-300" />
+                  <span class="player-preview-chip shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black border text-[11px] font-bold text-white" style="border-color:${escapeHtml(currentColor)}">
+                    <span class="w-2 h-2 rounded-full" style="background:${escapeHtml(currentColor)}"></span>
+                    <span class="player-preview-name max-w-[68px] truncate">${escapeHtml(p.name)}</span>
+                  </span>
+                </div>
+
+                <!-- Color Palette Swatches + Custom Hex Input -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    ${PLAYER_COLOR_PALETTE.map(c => `
+                      <button type="button" data-pidx="${idx}" data-color="${c.hex}" title="${c.label}"
+                        class="color-swatch-btn w-6 h-6 rounded-full transition active:scale-90 ${currentColor.toLowerCase() === c.hex.toLowerCase() ? 'ring-2 ring-white ring-offset-2 ring-offset-black' : 'opacity-75 hover:opacity-100'}"
+                        style="background:${c.hex}"></button>
+                    `).join('')}
+                  </div>
+                  <label class="shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-black border border-white/25 cursor-pointer hover:border-sky-300 transition">
+                    <span class="text-[10px] font-bold uppercase text-white/70">Custom</span>
+                    <input type="color" data-pidx="${idx}" value="${escapeHtml(currentColor)}"
+                      class="player-color-picker w-5 h-5 bg-transparent border-0 p-0 cursor-pointer" />
+                  </label>
+                </div>
+              </div>
+            `;
+          }).join('')}
+
+          <button id="savePlayersBtn" class="w-full py-3 rounded-2xl bg-sky-300 text-black font-extrabold text-sm hover:bg-sky-200 transition active:scale-95 mt-2">
+            Save Players & Colors
+          </button>
+        </div>
+
+        <!-- Live Sync Status (Zero-config for players) -->
+        <div class="rounded-3xl bg-black border border-sky-300/35 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Live Sync</h3>
+            <p class="text-[11px] text-white/80 mt-0.5">
+              ${appState.useLocalFallback
+                ? 'Local Only until the server config is added in the file.'
+                : 'Connected — any player can view and edit scores live.'}
+            </p>
+          </div>
+          <span class="shrink-0 px-2.5 py-1 rounded-full border border-white/20 text-[10px] font-bold text-white/80">
+            ${appState.useLocalFallback ? 'Offline' : 'Live'}
+          </span>
+        </div>
+
+        <!-- All-Time Partnerships -->
+        <div class="rounded-3xl bg-black border border-white/20 overflow-hidden">
+          <div class="px-4 py-3 border-b border-white/15 bg-black">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-white">All-Time Doubles Pairs</h3>
+          </div>
+          ${allStats.partnerships.length === 0 ? `
+            <div class="p-5 text-center text-xs text-sky-200/75">Play a doubles match to see pair chemistry!</div>
+          ` : `
+            <div class="divide-y divide-white/15">
+              ${allStats.partnerships.map(pair => `
+                <div class="px-4 py-3 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <div class="flex -space-x-1 shrink-0">
+                      ${pair.ids.map(pid => `<span class="w-2.5 h-2.5 rounded-full ring-1 ring-black" style="background:${escapeHtml(getPlayerColor(pid))}"></span>`).join('')}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold text-white truncate">${escapeHtml(pair.ids.map(getPlayerName).join(' & '))}</div>
+                      <div class="text-[11px] text-sky-200/75">${pair.won}W–${pair.played - pair.won}L (${pair.gW}–${pair.gL} games)</div>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-sm font-black text-sky-300">${pair.winPct}%</div>
+                    <div class="text-[10px] font-bold text-white/80">${pair.diff >= 0 ? '+' : ''}${pair.diff} diff</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+
+      // Draft state for live previews before saving
+      const draftPlayers = appState.players.map((p, idx) => ({
+        ...p,
+        color: p.color || PLAYER_COLOR_PALETTE[idx % PLAYER_COLOR_PALETTE.length].hex
+      }));
+
+      const syncPreviewCard = (idx) => {
+        const card = el.querySelector(`[data-player-card="${idx}"]`);
+        if (!card) return;
+        const p = draftPlayers[idx];
+        const avatar = card.querySelector('.player-preview-avatar');
+        const chip = card.querySelector('.player-preview-chip');
+        const chipName = card.querySelector('.player-preview-name');
+        const chipDot = chip?.querySelector('span');
+        const picker = card.querySelector('.player-color-picker');
+
+        if (avatar) {
+          avatar.style.borderColor = p.color;
+          avatar.textContent = (p.name || `P${idx + 1}`).slice(0, 1).toUpperCase();
+        }
+        if (chip) chip.style.borderColor = p.color;
+        if (chipDot) chipDot.style.background = p.color;
+        if (chipName) chipName.textContent = p.name || `Player ${idx + 1}`;
+        if (picker && picker.value.toLowerCase() !== p.color.toLowerCase()) picker.value = p.color;
+
+        card.querySelectorAll('.color-swatch-btn').forEach(btn => {
+          const isSelected = btn.dataset.color.toLowerCase() === p.color.toLowerCase();
+          btn.classList.toggle('ring-2', isSelected);
+          btn.classList.toggle('ring-white', isSelected);
+          btn.classList.toggle('ring-offset-2', isSelected);
+          btn.classList.toggle('ring-offset-black', isSelected);
+          btn.classList.toggle('opacity-75', !isSelected);
+        });
+      };
+
+      el.querySelectorAll('.player-name-input').forEach(inp => {
+        inp.oninput = () => {
+          const idx = Number(inp.dataset.pidx);
+          draftPlayers[idx].name = inp.value;
+          syncPreviewCard(idx);
+        };
+      });
+
+      el.querySelectorAll('.color-swatch-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.pidx);
+          draftPlayers[idx].color = btn.dataset.color;
+          syncPreviewCard(idx);
+        };
+      });
+
+      el.querySelectorAll('.player-color-picker').forEach(picker => {
+        picker.oninput = () => {
+          const idx = Number(picker.dataset.pidx);
+          draftPlayers[idx].color = picker.value;
+          syncPreviewCard(idx);
+        };
+      });
+
+      el.querySelector('#savePlayersBtn').onclick = () => {
+        const updated = draftPlayers.map((p, idx) => ({
+          ...p,
+          name: p.name.trim() || `Player ${idx + 1}`,
+          color: p.color || PLAYER_COLOR_PALETTE[idx % PLAYER_COLOR_PALETTE.length].hex
+        }));
+        savePlayerNames(updated);
+      };
+    }
+
+    // Bind bottom navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Shared PIN Lock Screen Gate
+    function setupPinGate() {
+      const overlay = document.getElementById('pinLockOverlay');
+      const input = document.getElementById('pinInput');
+      const btn = document.getElementById('pinUnlockBtn');
+      const err = document.getElementById('pinError');
+      if (!overlay || !input || !btn || !APP_PIN) {
+        initFirebase();
+        return;
+      }
+
+      try {
+        if (localStorage.getItem(LS_PIN_KEY) === APP_PIN) {
+          initFirebase();
+          return;
+        }
+      } catch (e) {
+        console.warn('Could not read PIN state:', e);
+      }
+
+      overlay.classList.remove('hidden');
+      setTimeout(() => input.focus(), 100);
+
+      const attemptUnlock = () => {
+        if (input.value.trim() === APP_PIN) {
+          try { localStorage.setItem(LS_PIN_KEY, APP_PIN); } catch (e) {}
+          err.classList.add('hidden');
+          overlay.classList.add('hidden');
+          initFirebase();
+        } else {
+          err.classList.remove('hidden');
+          input.value = '';
+          input.focus();
+        }
+      };
+
+      btn.onclick = attemptUnlock;
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptUnlock();
+      });
+    }
+
+    // Boot App
+    setupPinGate();
+  </script>
+</body>
+</html>
