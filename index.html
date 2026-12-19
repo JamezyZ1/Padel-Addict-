@@ -155,6 +155,28 @@
     </div>
   </div>
 
+  <!-- SHARED PIN LOCK SCREEN -->
+  <div id="pinLockOverlay" class="fixed inset-0 z-50 hidden bg-black flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-xs bg-black border border-sky-300/40 rounded-3xl p-6 text-center space-y-5">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-white to-sky-300 flex items-center justify-center">
+        <svg class="w-6 h-6 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-black text-white">Padel League</h2>
+        <p class="text-xs text-sky-200/75 mt-1">Enter the 4-digit group PIN to unlock</p>
+      </div>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+        class="w-full h-14 rounded-2xl bg-black border border-sky-300/50 text-center text-2xl font-black tracking-[0.5em] text-white focus:outline-none focus:border-sky-300" />
+      <p id="pinError" class="hidden text-xs font-bold text-rose-400">Incorrect PIN. Try again.</p>
+      <button id="pinUnlockBtn" class="w-full py-3.5 rounded-2xl bg-sky-300 text-black font-extrabold text-sm hover:bg-sky-200 transition active:scale-95">
+        Unlock App
+      </button>
+    </div>
+  </div>
+
   <!-- MAIN APP SCRIPT (Firebase Firestore Real-Time Sync + App Logic) -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -167,6 +189,9 @@
     // =========================================================================
     // 0. SHARED SERVER CONFIG (Paste your Firebase Web Config to enable live sync)
     // =========================================================================
+    const APP_PIN = "2468"; // <-- Change this 4-digit PIN to whatever you want
+    const LS_PIN_KEY = "padel_league_pro_unlocked_pin_v1";
+
     const SERVER_CONFIG = {
       apiKey: "AIzaSyCLjDd23f4rWmKECZ2mXFm4JDvzvQdVRLI",
       authDomain: "padel-addict-29e55.firebaseapp.com",
@@ -765,6 +790,10 @@
     function renderAll() {
       const pausedCount = appState.matches.filter(m => m.status === 'paused').length;
       document.getElementById('pausedNavDot').classList.toggle('hidden', pausedCount === 0);
+
+      ['dashboard', 'match', 'history', 'players'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== appState.activeTab);
+      });
 
       if (appState.activeTab === 'dashboard') renderDashboard();
       if (appState.activeTab === 'match') renderMatchForm();
@@ -1573,8 +1602,50 @@
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
+    // Shared PIN Lock Screen Gate
+    function setupPinGate() {
+      const overlay = document.getElementById('pinLockOverlay');
+      const input = document.getElementById('pinInput');
+      const btn = document.getElementById('pinUnlockBtn');
+      const err = document.getElementById('pinError');
+      if (!overlay || !input || !btn || !APP_PIN) {
+        initFirebase();
+        return;
+      }
+
+      try {
+        if (localStorage.getItem(LS_PIN_KEY) === APP_PIN) {
+          initFirebase();
+          return;
+        }
+      } catch (e) {
+        console.warn('Could not read PIN state:', e);
+      }
+
+      overlay.classList.remove('hidden');
+      setTimeout(() => input.focus(), 100);
+
+      const attemptUnlock = () => {
+        if (input.value.trim() === APP_PIN) {
+          try { localStorage.setItem(LS_PIN_KEY, APP_PIN); } catch (e) {}
+          err.classList.add('hidden');
+          overlay.classList.add('hidden');
+          initFirebase();
+        } else {
+          err.classList.remove('hidden');
+          input.value = '';
+          input.focus();
+        }
+      };
+
+      btn.onclick = attemptUnlock;
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') attemptUnlock();
+      });
+    }
+
     // Boot App
-    initFirebase();
+    setupPinGate();
   </script>
 </body>
 </html>
